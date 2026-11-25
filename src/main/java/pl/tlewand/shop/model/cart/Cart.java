@@ -60,9 +60,7 @@ public class Cart {
                         cartItem.getItemConfig()
                 ))
                 .toList();
-        Order order = new Order(client, orderItems);
-        clear();
-        return order;
+        return new Order(client, orderItems);
     }
 
     private static void validateProduct(Product product, ComputerConfig config, int qty) {

@@ -217,5 +217,6 @@ public class Main {
         order.applyDiscount(discountService.getBestDiscountValue(order.getZonedOrderedAt().toLocalTime(), order.getTotalOrder(), userCode));
         Invoice invoice = orderProcessor.process(order);
         System.out.println(invoice);
+        cart.clear();
     }
 }

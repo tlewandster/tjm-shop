@@ -169,7 +169,7 @@ public class CartTest {
     }
 
     @Test
-    void shouldReturnOrderAndClearCartOnCheckout() {
+    void shouldReturnOrderOnCheckout() {
         cart.addItem(ELECTRONICS, null, QTY);
         cart.addItem(COMPUTER, COMPUTER_CONFIG, QTY);
 
@@ -182,8 +182,6 @@ public class CartTest {
                 );
         assertThat(order.getClient())
                 .isSameAs(CLIENT);
-        assertThat(cart.getItems())
-                .isEmpty();
     }
 
     @Test
