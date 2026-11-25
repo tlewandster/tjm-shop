@@ -16,9 +16,9 @@ public record OrderItem(
 
     @Override
     public String toString() {
-        return "%s (%s) - %d x %s -> %s".formatted(
+        return "%s %s- %d x %s -> %s".formatted(
                 name(),
-                config(),
+                config() == null ? "" : "(" + config() + ") ",
                 qty(),
                 price(),
                 price().multiply(BigDecimal.valueOf(qty()))
