@@ -1,7 +1,5 @@
 package pl.tlewand.shop.service.discount;
 
-import pl.tlewand.shop.model.order.Order;
-
 import java.math.BigDecimal;
 import java.time.LocalTime;
 
