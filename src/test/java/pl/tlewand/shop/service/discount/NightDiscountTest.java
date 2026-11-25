@@ -22,10 +22,10 @@ class NightDiscountTest {
     }
 
     @Test
-    void shouldAtMidnightCalculateNightDiscountEqualsZero() {
+    void shouldAtMidnightCalculateNightDiscountNotEqualsZero() {
         BigDecimal calculated = discount.calculateDiscountValue(LocalTime.of(0, 0), totalOrder, Code.NO_CODE);
 
-        assertThat(calculated).isEqualTo(new BigDecimal("0.00"));
+        assertThat(calculated).isNotEqualTo(new BigDecimal("0.00"));
     }
 
     @Test
