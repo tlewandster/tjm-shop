@@ -99,6 +99,6 @@ class OrderProcessorTest {
 
         assertThat(syncInvoices.size()).isEqualTo(orders.size());
         assertThat(asyncInvoices.size()).isEqualTo(orders.size());
-        assertThat(syncDuration).isGreaterThan(asyncDuration);
+        assertThat(syncDuration.dividedBy(2L)).isGreaterThan(asyncDuration);
     }
 }
