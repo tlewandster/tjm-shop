@@ -12,6 +12,7 @@ import pl.tlewand.shop.model.order.Order;
 import pl.tlewand.shop.model.order.OrderItem;
 import pl.tlewand.shop.model.product.Electronics;
 import pl.tlewand.shop.model.product.Product;
+import pl.tlewand.shop.repository.InvoiceRepository;
 
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -33,6 +34,8 @@ class OrderProcessorTest {
     private static final Order ORDER = new Order(CLIENT, ORDER_ITEMS);
     @Mock
     private ProductService productService;
+    @Mock
+    private InvoiceRepository invoiceRepository;
     @InjectMocks
     private OrderProcessor orderProcessor;
 
@@ -45,6 +48,7 @@ class OrderProcessorTest {
 
         assertThat(invoice.invoiceNumber()).isEqualTo(1);
         verify(productService).updateStock(1, 46);
+        verify(invoiceRepository).save(invoice);
     }
 
     @Test
@@ -56,6 +60,7 @@ class OrderProcessorTest {
                 .isInstanceOf(OutOfStockException.class)
                 .hasMessageContaining(product.getName());
         verify(productService, never()).updateStock(anyLong(), anyInt());
+        verify(invoiceRepository, never()).save(any());
     }
 
     @Test
@@ -73,6 +78,7 @@ class OrderProcessorTest {
                 .hasMessageContaining(product.getName());
 
         verify(productService, never()).updateStock(anyLong(), anyInt());
+        verify(invoiceRepository, never()).save(any());
     }
 
     @Test

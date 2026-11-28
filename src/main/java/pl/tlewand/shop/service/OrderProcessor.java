@@ -6,6 +6,7 @@ import pl.tlewand.shop.model.order.Invoice;
 import pl.tlewand.shop.model.order.Order;
 import pl.tlewand.shop.model.order.OrderItem;
 import pl.tlewand.shop.model.product.Product;
+import pl.tlewand.shop.repository.InvoiceRepository;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,17 +20,22 @@ public class OrderProcessor {
     private static final int PROCESSING_TIME_IN_MILLIS = 200;
     private static final int THREAD_POOL_SIZE = 10;
     private final ProductService productService;
+    private final InvoiceRepository invoiceRepository;
     private final AtomicLong invoiceNumber = new AtomicLong(0);
 
-    public OrderProcessor(ProductService productService) {
+    public OrderProcessor(ProductService productService, InvoiceRepository invoiceRepository) {
         Validate.notNull(productService, "productService can not be null");
+        Validate.notNull(invoiceRepository, "invoiceRepository can not be null");
         this.productService = productService;
+        this.invoiceRepository = invoiceRepository;
     }
 
     public Invoice process(Order order) {
         validateAndReduceStock(order);
         simulateLongOrderProcessing();
-        return generateInvoice(order);
+        Invoice invoice = generateInvoice(order);
+        invoiceRepository.save(invoice);
+        return invoice;
     }
 
     public List<Invoice> processOrdersSync(List<Order> orders) {
