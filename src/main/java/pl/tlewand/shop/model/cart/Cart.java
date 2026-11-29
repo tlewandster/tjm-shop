@@ -12,10 +12,14 @@ import pl.tlewand.shop.model.product.Product;
 import java.math.BigDecimal;
 import java.util.*;
 
+/// Holds order items before the order is placed and assigns them ID.
 public class Cart {
     private final Map<Long, CartItem> items = new LinkedHashMap<>();
     private long itemIdCounter = 0;
 
+    /// Validates product added to cart, checks product's availability in stock, and adds cart item by combining products with same ID and config.
+    ///
+    /// @throws OutOfStockException when requested quantity exceeds available stock (in that case, cart is not changed)
     public void addItem(Product product, ComputerConfig config, int qty) {
         validateProduct(product, config, qty);
         validateStock(product, qty);
@@ -25,20 +29,30 @@ public class Cart {
                 );
     }
 
+    /// Removes item from shopping cart.
+    ///
+    /// @throws NoSuchElementException when no item with given itemId exists in cart
     public void removeItem(long itemId) {
         if (items.remove(itemId) == null) {
             throw new NoSuchElementException("Item " + itemId + " is not in cart");
         }
     }
 
+    /// Removes all items from cart.
     public void clear() {
         items.clear();
     }
 
+    /// Returns cart items.
+    ///
+    /// @return unmodifiable list of cart items
     public List<CartItem> getItems() {
         return List.copyOf(items.values());
     }
 
+    /// Calculates total price of the cart by multiplying quantity of each item by its unit price without discounts.
+    ///
+    /// @return total price of all items, 0 for empty cart.
     public BigDecimal calculateTotalPrice() {
         return items.values().stream()
                 .map(cartItem ->
@@ -48,6 +62,9 @@ public class Cart {
                 .orElse(BigDecimal.ZERO);
     }
 
+    /// Creates [Order] for given [Client] from all cart items.
+    /// **Items are copied to [OrderItem] along with the unit price at the time of checkout**,
+    /// so any subsequent changes to the product price will not affect the order. Cart is not cleared.
     public Order checkout(Client client) {
         Validate.validState(!items.isEmpty(), "Cart cannot be empty at checkout");
         Validate.notNull(client, "client cannot be null");
