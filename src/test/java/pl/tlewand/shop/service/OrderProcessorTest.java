@@ -84,27 +84,68 @@ class OrderProcessorTest {
     @Test
     void shouldProcessSeriesOfOrdersSyncAndAsync() throws ExecutionException, InterruptedException {
         List<Order> orders = new ArrayList<>();
-        Client client = new Client(1,"Jaś Kunefał", "Mars");
-        Product product = new Electronics(13,"Electronics",BigDecimal.valueOf(100),10);
+        Client client = new Client(1, "Jaś Kunefał", "Mars");
+        Product product = new Electronics(13, "Electronics", BigDecimal.valueOf(100), 10);
         OrderItem orderItem = new OrderItem(1, "prod1", new BigDecimal("10.50"), 4, null);
         IntStream.rangeClosed(1, 100)
                 .forEach(i -> orders.add(new Order(client, List.of(orderItem))));
         when(productService.find(anyLong())).thenReturn(product);
 
         long syncBefore = System.nanoTime();
-        List<Invoice> syncInvoices = orderProcessor.processOrdersSync(orders);
+        List<OrderProcessor.OrderResult> syncResults = orderProcessor.processOrdersSync(orders);
         long syncAfter = System.nanoTime();
         Duration syncDuration = Duration.ofNanos(syncAfter - syncBefore);
         System.out.println("Sync -> " + syncDuration);
 
         long asyncBefore = System.nanoTime();
-        List<Invoice> asyncInvoices = orderProcessor.processOrdersAsync(orders);
+        List<OrderProcessor.OrderResult> asyncResults = orderProcessor.processOrdersAsync(orders);
         long asyncAfter = System.nanoTime();
         Duration asyncDuration = Duration.ofNanos(asyncAfter - asyncBefore);
         System.out.println("Async -> " + asyncDuration);
 
-        assertThat(syncInvoices.size()).isEqualTo(orders.size());
-        assertThat(asyncInvoices.size()).isEqualTo(orders.size());
+        assertThat(syncResults.size()).isEqualTo(orders.size());
+        assertThat(asyncResults.size()).isEqualTo(orders.size());
         assertThat(syncDuration.dividedBy(2L)).isGreaterThan(asyncDuration);
+    }
+
+    @Test
+    void shouldProcessResultsOfOrdersSync() {
+        List<Order> orders = prepareOrders();
+
+        List<OrderProcessor.OrderResult> results = orderProcessor.processOrdersSync(orders);
+
+        assertThat(results.size()).isEqualTo(orders.size());
+        assertThat(results.get(0).order()).isSameAs(orders.get(0));
+        assertThat(results.get(0).invoice()).isNotNull();
+        assertThat(results.get(1).exception()).isInstanceOf(OutOfStockException.class);
+        assertThat(results.get(1).invoice()).isNull();
+        assertThat(results.get(2).order()).isSameAs(orders.get(2));
+        assertThat(results.get(2).invoice()).isNotNull();
+    }
+
+    private List<Order> prepareOrders() {
+        Client client = new Client(1, "Jaś Kunefał", "Mars");
+        Order order1 = new Order(client, List.of(new OrderItem(1, "prod1", new BigDecimal("10.50"), 4, null)));
+        Order order2 = new Order(client, List.of(new OrderItem(1, "prod1", new BigDecimal("10.50"), 15, null)));
+        Order order3 = new Order(client, List.of(new OrderItem(1, "prod1", new BigDecimal("10.50"), 4, null)));
+        List<Order> orders = List.of(order1, order2, order3);
+        Product product = new Electronics(13, "Electronics", BigDecimal.valueOf(100), 10);
+        when(productService.find(anyLong())).thenReturn(product);
+        return orders;
+    }
+
+    @Test
+    void shouldProcessResultsOfOrdersAsync() throws ExecutionException, InterruptedException {
+        List<Order> orders = prepareOrders();
+
+        List<OrderProcessor.OrderResult> results = orderProcessor.processOrdersAsync(orders);
+
+        assertThat(results.size()).isEqualTo(orders.size());
+        assertThat(results.get(0).order()).isSameAs(orders.get(0));
+        assertThat(results.get(0).invoice()).isNotNull();
+        assertThat(results.get(1).exception()).isInstanceOf(OutOfStockException.class);
+        assertThat(results.get(1).invoice()).isNull();
+        assertThat(results.get(2).order()).isSameAs(orders.get(2));
+        assertThat(results.get(2).invoice()).isNotNull();
     }
 }

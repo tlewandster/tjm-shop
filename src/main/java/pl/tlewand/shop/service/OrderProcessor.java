@@ -22,12 +22,22 @@ public class OrderProcessor {
     private final ProductService productService;
     private final InvoiceRepository invoiceRepository;
     private final AtomicLong invoiceNumber = new AtomicLong(0);
+    public record OrderResult(Order order, Invoice invoice, RuntimeException exception) {}
 
     public OrderProcessor(ProductService productService, InvoiceRepository invoiceRepository) {
         Validate.notNull(productService, "productService can not be null");
         Validate.notNull(invoiceRepository, "invoiceRepository can not be null");
         this.productService = productService;
         this.invoiceRepository = invoiceRepository;
+    }
+
+    private static List<OrderResult> collectResults(List<Future<OrderResult>> futureResults) throws InterruptedException, ExecutionException {
+        List<OrderResult> orderResults = new ArrayList<>();
+        for (Future<OrderResult> futureResult : futureResults) {
+            orderResults.add(futureResult.get());
+        }
+
+        return List.copyOf(orderResults);
     }
 
     public Invoice process(Order order) {
@@ -38,19 +48,27 @@ public class OrderProcessor {
         return invoice;
     }
 
-    public List<Invoice> processOrdersSync(List<Order> orders) {
-        List<Invoice> invoices = new ArrayList<>();
-        for (Order order : orders) {
-            invoices.add(process(order));
+    public List<OrderResult> processOrdersSync(List<Order> orders) {
+        List<OrderResult> results = new ArrayList<>();
+        for (Order order : orders){
+            results.add(proceedToResult(order));
         }
-        return invoices;
+        return List.copyOf(results);
     }
 
-    public List<Invoice> processOrdersAsync(List<Order> orders) throws InterruptedException, ExecutionException {
-        List<Callable<Invoice>> tasks = createOrderProcessingTasks(orders);
+    private OrderResult proceedToResult(Order order) {
+        try {
+            return new OrderResult(order, process(order), null);
+        } catch (RuntimeException e) {
+            return new OrderResult(order, null, e);
+        }
+    }
+
+    public List<OrderResult> processOrdersAsync(List<Order> orders) throws InterruptedException, ExecutionException {
+        List<Callable<OrderResult>> tasks = createOrderProcessingTasks(orders);
         try (ExecutorService pool = Executors.newFixedThreadPool(THREAD_POOL_SIZE)) {
-            List<Future<Invoice>> futureInvoices = pool.invokeAll(tasks);
-            return collectInvoices(futureInvoices);
+            List<Future<OrderResult>> futureInvoices = pool.invokeAll(tasks);
+            return collectResults(futureInvoices);
         }
     }
 
@@ -100,19 +118,11 @@ public class OrderProcessor {
     /// Wraps each order in [Callable] that processes it and returns its [Invoice].
     ///
     /// Command pattern: each task is a command object, and is passed to [ExecutorService].
-    private List<Callable<Invoice>> createOrderProcessingTasks(List<Order> orders) {
-        List<Callable<Invoice>> tasks = new ArrayList<>();
+    private List<Callable<OrderResult>> createOrderProcessingTasks(List<Order> orders) {
+        List<Callable<OrderResult>> tasks = new ArrayList<>();
         for (Order order : orders) {
-            tasks.add(() -> process(order));
+            tasks.add(() -> proceedToResult(order));
         }
         return tasks;
-    }
-
-    private static List<Invoice> collectInvoices(List<Future<Invoice>> futureInvoices) throws InterruptedException, ExecutionException {
-        List<Invoice> invoices = new ArrayList<>();
-        for (Future<Invoice> futureInvoice : futureInvoices) {
-            invoices.add(futureInvoice.get());
-        }
-        return invoices;
     }
 }
