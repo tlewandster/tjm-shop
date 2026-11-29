@@ -67,8 +67,8 @@ public class OrderProcessor {
     public List<OrderResult> processOrdersAsync(List<Order> orders) throws InterruptedException, ExecutionException {
         List<Callable<OrderResult>> tasks = createOrderProcessingTasks(orders);
         try (ExecutorService pool = Executors.newFixedThreadPool(THREAD_POOL_SIZE)) {
-            List<Future<OrderResult>> futureInvoices = pool.invokeAll(tasks);
-            return collectResults(futureInvoices);
+            List<Future<OrderResult>> futureResults = pool.invokeAll(tasks);
+            return collectResults(futureResults);
         }
     }
 
